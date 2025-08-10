@@ -1,0 +1,511 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="MAIN" Id="{8dc0e1e1-2d7f-4081-9135-211db1a5e266}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR CONSTANT
+	
+END_VAR
+VAR_INPUT
+	
+END_VAR
+VAR
+index1:INT;
+pos:ARRAY[1..TrolleyNum] OF LREAL;
+vel:ARRAY[1..TrolleyNum] OF LREAL;
+acc:ARRAY[1..TrolleyNum] OF LREAL;
+
+// 通用功能
+Axis:ARRAY[1..TrolleyNum] OF AXIS_REF;
+m_Enable:ARRAY[1..TrolleyNum] OF MC_Power;
+SetEnable:ARRAY[1..TrolleyNum] OF BOOL;
+SetStop:ARRAY[1..TrolleyNum] OF BOOL;
+m_Motion_Exc:ARRAY[1..TrolleyNum] OF BOOL;
+SetHalt:ARRAY[1..TrolleyNum] OF BOOL;
+SetContinue:ARRAY[1..TrolleyNum] OF BOOL;
+SetClear:ARRAY[1..TrolleyNum] OF BOOL;
+m_Move_Vel:ARRAY[1..TrolleyNum] OF LREAL;	// target velocity
+m_Move_Vel_last:ARRAY[1..TrolleyNum] OF LREAL;
+m_Move_Pos:ARRAY[1..TrolleyNum] OF LREAL;	// target position
+m_Move_Pos_last:ARRAY[1..TrolleyNum] OF LREAL;
+m_Stop:ARRAY[1..TrolleyNum] OF MC_Stop;
+m_Halt:ARRAY[1..TrolleyNum] OF MC_Halt;
+m_Reset:ARRAY[1..TrolleyNum] OF MC_Reset;
+
+// 速度模式下的功能
+m_MoveVel_1:ARRAY[1..TrolleyNum] OF MC_MoveVelocity;
+m_MoveVel_2:ARRAY[1..TrolleyNum] OF MC_MoveVelocity;
+MoveVelSwitchState: ARRAY[1..TrolleyNum] OF CASE_MoveSwitchFlag;	// Function switch flag
+MoveSwitchFlag_Vel: ARRAY[1..TrolleyNum] OF LREAL;
+m_Vel_direction: ARRAY[1..TrolleyNum] OF MC_Direction;
+
+// 位置模式下的功能
+m_MovePos_1:ARRAY[1..TrolleyNum] OF MC_MoveAbsolute;
+m_MovePos_2:ARRAY[1..TrolleyNum] OF MC_MoveAbsolute;
+MovePosSwitchState: ARRAY[1..TrolleyNum] OF CASE_MoveSwitchFlag;	// Function switch flag
+//m_MovePos_Exc_Count:ARRAY[1..TrolleyNum] OF INT;
+MoveSwitchFlag_Pos:ARRAY[1..TrolleyNum] OF LREAL;
+
+// 连续模式下的功能
+m_MoveCon_1:ARRAY[1..TrolleyNum] OF MC_MoveAbsolute;
+m_MoveCon_2:ARRAY[1..TrolleyNum] OF MC_MoveAbsolute;
+MoveConSwitchState: ARRAY[1..TrolleyNum] OF CASE_MoveSwitchFlag;	// Function switch flag
+m_MoveCon_Exc_Count: ARRAY[1..TrolleyNum] OF INT;
+
+// Home模式下的功能
+m_Home:ARRAY[1..TrolleyNum] OF MC_Home;
+m_Home_Trigger:ARRAY[1..TrolleyNum] OF BOOL;
+m_MoveHome:ARRAY[1..TrolleyNum] OF MC_MoveAbsolute;
+
+m_SelectedMotionMode:ARRAY[1..TrolleyNum] OF INT;
+m_MotionMode:ARRAY[1..TrolleyNum] OF MotionMode;
+
+m_ReadStatus:ARRAY[1..TrolleyNum] OF MC_ReadStatus;
+m_AxisStatus:ARRAY[1..TrolleyNum] OF ST_AxisStatus;
+m_MotionState:ARRAY[1..TrolleyNum] OF INT;
+
+// 状态参数
+GetEnableStatus:ARRAY[1..TrolleyNum] OF BOOL;
+GetErrorStatus:ARRAY[1..TrolleyNum] OF BOOL;
+GetErrorId:ARRAY[1..TrolleyNum] OF UDINT;
+GetInTargetPosition:ARRAY[1..TrolleyNum] OF BOOL;
+
+
+// 轨迹模式
+m_ExtSetPointGenEnable:ARRAY[1..TrolleyNum] OF MC_ExtSetPointGenEnable;
+m_ExtSetPointGenDisable:ARRAY[1..TrolleyNum] OF MC_ExtSetPointGenDisable;
+
+// impedence模式
+m_OperationMode AT%Q*:ARRAY[1..TrolleyNum] OF SINT;
+m_OperationModeDisp AT%I*:ARRAY[1..TrolleyNum] OF SINT;
+m_TargetTorque AT%Q*:ARRAY[1..TrolleyNum] OF INT;
+m_PushForce:ARRAY[1..TrolleyNum] OF LREAL;
+m_PushForce_Ext:ARRAY[1..TrolleyNum] OF LREAL;
+m_PushForce_Gravity:ARRAY[1..TrolleyNum] OF LREAL;
+m_PushForce_Damp:ARRAY[1..TrolleyNum] OF LREAL;
+m_SliderGravity:ARRAY[1..TrolleyNum] OF LREAL;
+m_MotorDamp:ARRAY[1..TrolleyNum] OF LREAL;
+m_EnvDamp:ARRAY[1..TrolleyNum] OF LREAL;
+m_EnvStiffness:ARRAY[1..TrolleyNum] OF LREAL;
+m_DesiredPosition:ARRAY[1..TrolleyNum] OF LREAL;
+
+test_int:int;
+test_int2:INT:=0;
+test_lreal1:LREAL:=0;
+test_lreal1_last:LREAL:=0;
+test_lreal2:LREAL:=0;
+test_bool1:BOOL;
+test_bool2:BOOL;
+test_bool3:BOOL;
+test5:INT;
+test6:lreal;
+
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR	index1:=1 TO TrolleyNum DO
+	Axis[index1]();
+	m_ReadStatus[index1](
+		Axis:= Axis[index1], 
+		Enable:= TRUE, 
+		Valid=> , 
+		Busy=> , 
+		Error=> , 
+		ErrorID=> , 
+		ErrorStop=> , 
+		Disabled=> , 
+		Stopping=> , 
+		StandStill=> , 
+		DiscreteMotion=> , 
+		ContinuousMotion=> , 
+		SynchronizedMotion=> , 
+		Homing=> , 
+		ConstantVelocity=> , 
+		Accelerating=> , 
+		Decelerating=> , 
+		Status=> m_AxisStatus[index1]);
+	GetEnableStatus[index1]:=NOT m_AxisStatus[index1].Disabled;
+	GetErrorStatus[index1]:=m_AxisStatus[index1].Error;
+	GetErrorId[index1]:=m_AxisStatus[index1].ErrorID;
+	GetInTargetPosition[index1]:=m_AxisStatus[index1].InTargetPosition;
+	m_MotionState[index1]:=m_AxisStatus[index1].MotionState;
+	pos[index1]:=Axis[index1].NcToPlc.ActPos;
+	vel[index1]:=Axis[index1].NcToPlc.ActVelo;
+	acc[index1]:=Axis[index1].NcToPlc.ActAcc;
+		
+	m_Enable[index1](
+		Axis:= Axis[index1], 
+		Enable:= SetEnable[index1], 
+		Enable_Positive:= SetEnable[index1], 
+		Enable_Negative:= SetEnable[index1], 
+		Override:= , 
+		BufferMode:= , 
+		Options:= , 
+		Status=> , 
+		Busy=> , 
+		Active=> , 
+		Error=> , 
+		ErrorID=> );
+	
+	IF SetHalt[index1] THEN
+		m_Motion_Exc[index1]:=FALSE;
+		m_Halt[index1](
+			Axis:= Axis[index1] , 
+			Execute:= TRUE, 
+			Deceleration:= , 
+			Jerk:= , 
+			BufferMode:= , 
+			Options:= , 
+			Done=> , 
+			Busy=> , 
+			Active=> , 
+			CommandAborted=> , 
+			Error=> , 
+			ErrorID=> );
+		m_ExtSetPointGenEnable[index1](
+				Axis:= Axis[index1], 
+				Execute:= FALSE, );
+	END_IF
+	IF SetContinue[index1] THEN
+		m_Motion_Exc[index1]:=TRUE;
+		m_Halt[index1](
+			Axis:= Axis[index1], 
+			Execute:= FALSE, );
+		SetHalt[index1]:=FALSE;
+		SetContinue[index1]:=FALSE;
+	END_IF
+	
+	IF SetClear[index1] THEN
+		m_Reset[index1](
+			Axis:= Axis[index1], 
+			Execute:= TRUE, 
+			Done=> , 
+			Busy=> , 
+			Error=> , 
+			ErrorID=> );
+		IF m_Reset[index1].Done THEN
+			m_Reset[index1](
+				Axis:= Axis[index1], 
+				Execute:= FALSE, );
+			SetClear[index1]:=FALSE;
+		END_IF
+	END_IF
+	
+	IF SetStop[index1] THEN
+		m_Stop[index1](
+			Axis:= Axis[index1], 
+			Execute:= TRUE, 
+			Deceleration:= , 
+			Jerk:= , 
+			Options:= , 
+			Done=> , 
+			Busy=> , 
+			Active=> , 
+			CommandAborted=> , 
+			Error=> , 
+			ErrorID=> );
+		m_ExtSetPointGenEnable[index1](
+			Axis:= Axis[index1], 
+			Execute:= FALSE, );
+	ELSE
+		m_Stop[index1](
+			Axis:= Axis[index1], 
+			Execute:= FALSE, );
+	END_IF
+	
+	m_MotionMode[index1]:=m_SelectedMotionMode[index1];
+	CASE m_MotionMode[index1] OF
+		Free_mode:
+			test_int:=0;
+			m_Move_Vel[index1]:=1;	
+			m_TrajectoryQueuePushPop[index1].Reset();		
+			itx[index1]:=0;
+			itx_last[index1]:=0;
+			m_Home[index1](
+				Axis:= Axis[index1], 
+				Execute:= FALSE, );
+			m_ExtSetPointGenDisable[index1](
+				Axis:= Axis[index1], 
+				Execute:= TRUE, );
+			m_SliderGravity[index1]:=1.35;
+			m_MotorDamp[index1]:=0;
+			m_EnvStiffness[index1]:=200;
+			m_EnvDamp[index1]:=8;
+		Jog_mode:
+			test_int:=1;
+		Velocity_mode:
+			IF m_Motion_Exc[index1] THEN
+				IF m_Move_Vel[index1]>=0 THEN
+					m_Vel_direction[index1]:=1;
+				ELSE
+					m_Vel_direction[index1]:=3;
+				END_IF
+				m_MoveVel_1[index1](
+					Axis:= Axis[index1], 
+					Execute:= FALSE, );
+				m_MoveVel_1[index1](
+					Axis:= Axis[index1], 
+					Execute:= TRUE, 
+					Velocity:= ABS(m_Move_Vel[index1]), 
+					Acceleration:= , 
+					Deceleration:= , 
+					Jerk:= , 
+					Direction:= m_Vel_direction[index1], 
+					BufferMode:= , 
+					Options:= , 
+					InVelocity=> , 
+					Busy=> , 
+					Active=> , 
+					CommandAborted=> , 
+					Error=> , 
+					ErrorID=> );
+//				CASE MoveVelSwitchState[index1] OF
+//					ENUM_1:
+//						MoveSwitchFlag_Vel[index1]:=0;
+//						m_MoveVel_1[index1](
+//							Axis:= Axis[index1], 
+//							Execute:= TRUE, 
+//							Velocity:= m_Move_Vel[index1], 
+//							Acceleration:= , 
+//							Deceleration:= , 
+//							Jerk:= , 
+//							Direction:= , 
+//							BufferMode:= , 
+//							Options:= , 
+//							InVelocity=> , 
+//							Busy=> , 
+//							Active=> , 
+//							CommandAborted=> , 
+//							Error=> , 
+//							ErrorID=> );
+//						MoveSwitchFlag_Vel[index1]:=ABS(m_Move_Vel_last[index1]-m_Move_Vel[index1]);
+//						m_Move_Vel_last[index1]:=m_Move_Vel[index1];
+//						IF MoveSwitchFlag_Vel[index1]>0 THEN
+//							MoveVelSwitchState[index1]:=ENUM_2;
+//							m_MoveVel_2[index1](
+//								Axis:= Axis[index1], 
+//								Execute:= FALSE, );
+//						END_IF
+//					ENUM_2:
+//						MoveSwitchFlag_Vel[index1]:=0;
+//						m_MoveVel_2[index1](
+//							Axis:= Axis[index1], 
+//							Execute:= TRUE, 
+//							Velocity:= m_Move_Vel[index1], 
+//							Acceleration:= , 
+//							Deceleration:= , 
+//							Jerk:= , 
+//							Direction:= , 
+//							BufferMode:= , 
+//							Options:= , 
+//							InVelocity=> , 
+//							Busy=> , 
+//							Active=> , 
+//							CommandAborted=> , 
+//							Error=> , 
+//							ErrorID=> );
+//						MoveSwitchFlag_Vel[index1]:= ABS(m_Move_Vel_last[index1]-m_Move_Vel[index1]);
+//						m_Move_Vel_last[index1]:=m_Move_Vel[index1];
+//						IF MoveSwitchFlag_Vel[index1]>0 THEN
+//							MoveVelSwitchState[index1]:=ENUM_1;
+//							m_MoveVel_1[index1](
+//								Axis:= Axis[index1], 
+//								Execute:= FALSE, );
+//						END_IF
+//				END_CASE
+			END_IF
+		Position_mode:
+			IF m_Motion_Exc[index1] THEN
+				IF m_Move_Vel[index1]>0.01 THEN
+					CASE MovePosSwitchState[index1] OF
+						ENUM_1:
+							m_MovePos_1[index1](Axis:= Axis[index1], Execute:= FALSE, );
+							m_MovePos_1[index1](
+								Axis:= Axis[index1], 
+								Execute:= TRUE, 
+								Position:= m_Move_Pos[index1], 
+								Velocity:= m_Move_Vel[index1], 
+								Acceleration:= , 
+								Deceleration:= , 
+								Jerk:= , 
+								BufferMode:= MC_BufferMode.MC_Aborting, 
+								Options:= , 
+								Done=> , 
+								Busy=> , 
+								Active=> , 
+								CommandAborted=> , 
+								Error=> , 
+								ErrorID=> );
+							MoveSwitchFlag_Pos[index1]:=ABS(m_Move_Pos_last[index1]-m_Move_Pos[index1]);
+							m_Move_Pos_last[index1]:=m_Move_Pos[index1];
+							IF MoveSwitchFlag_Pos[index1]>0 THEN
+								MovePosSwitchState[index1]:=ENUM_2;
+							END_IF
+						ENUM_2:
+							m_MovePos_2[index1](Axis:= Axis[index1], Execute:= FALSE, );
+							m_MovePos_2[index1](
+								Axis:= Axis[index1], 
+								Execute:= TRUE, 
+								Position:= m_Move_Pos[index1], 
+								Velocity:= m_Move_Vel[index1], 
+								Acceleration:= , 
+								Deceleration:= , 
+								Jerk:= , 
+								BufferMode:= MC_BufferMode.MC_Aborting, 
+								Options:= , 
+								Done=> , 
+								Busy=> , 
+								Active=> , 
+								CommandAborted=> , 
+								Error=> , 
+								ErrorID=> );
+							MoveSwitchFlag_Pos[index1]:=ABS(m_Move_Pos_last[index1]-m_Move_Pos[index1]);
+							m_Move_Pos_last[index1]:=m_Move_Pos[index1];
+							IF MoveSwitchFlag_Pos[index1]>0 THEN
+								MovePosSwitchState[index1]:=ENUM_1;
+							END_IF
+					END_CASE
+				END_IF
+			END_IF
+		Continus_Position_mode:
+			IF m_Motion_Exc[index1] THEN
+				m_MoveCon_Exc_Count[index1]:=m_MoveCon_Exc_Count[index1]+1;
+				IF m_MoveCon_Exc_Count[index1] MOD 2 = 1 THEN
+					MoveConSwitchState[index1]:=ENUM_1;
+				ELSE
+					MoveConSwitchState[index1]:=ENUM_2;	
+				END_IF
+				IF m_MoveCon_Exc_Count[index1]=10000 THEN
+					m_MoveCon_Exc_Count[index1]:=0;
+				END_IF
+				IF m_Move_Vel[index1]>0.01 THEN
+					CASE MoveConSwitchState[index1] OF
+						ENUM_1:
+							m_MoveCon_1[index1](Axis:= Axis[index1], Execute:= FALSE, );
+							m_MoveCon_1[index1](
+								Axis:= Axis[index1], 
+								Execute:= TRUE, 
+								Position:= m_Move_Pos[index1], 
+								Velocity:= m_Move_Vel[index1], 
+								Acceleration:= , 
+								Deceleration:= , 
+								Jerk:= , 
+								BufferMode:= MC_BufferMode.MC_Aborting, 
+								Options:= , 
+								Done=> , 
+								Busy=> , 
+								Active=> , 
+								CommandAborted=> , 
+								Error=> , 
+								ErrorID=> );
+	
+						ENUM_2:
+							m_MoveCon_2[index1](Axis:= Axis[index1], Execute:= FALSE, );
+							m_MoveCon_2[index1](
+								Axis:= Axis[index1], 
+								Execute:= TRUE, 
+								Position:= m_Move_Pos[index1], 
+								Velocity:= m_Move_Vel[index1], 
+								Acceleration:= , 
+								Deceleration:= , 
+								Jerk:= , 
+								BufferMode:= MC_BufferMode.MC_Aborting, 
+								Options:= , 
+								Done=> , 
+								Busy=> , 
+								Active=> , 
+								CommandAborted=> , 
+								Error=> , 
+								ErrorID=> );
+					END_CASE
+				END_IF
+			END_IF
+		Trajectory_mode:
+			IF m_Motion_Exc[index1] THEN
+				m_ExtSetPointGenEnable[index1](
+					Axis:= Axis[index1], 
+					Execute:= TRUE, 
+					Position:= TrajectoryPosition[index1], 
+					PositionType:= , 
+					Done=> , 
+					Busy=> , 
+					Error=> , 
+					ErrorID=> , 
+					Enabled=> );
+					IF m_ExtSetPointGenEnable[index1].Enabled THEN
+						MC_ExtSetPointGenFeed(
+							Position:=TrajectoryPosition[index1],
+							Velocity:=0,
+							Acceleration:=0,
+							Direction:=1,
+							Axis:=Axis[index1]);
+					END_IF
+				IF m_TrajectoryQueuePushPop[index1].length>1 THEN
+					m_TrajectoryQueuePushPop[index1].PopQueue();
+				END_IF
+				test6:=test6+0.1;
+			END_IF
+		Home_mode:
+			m_Home[index1](
+				Axis:= Axis[index1], 
+				Execute:= TRUE, 
+				Position:= 15, 
+				HomingMode:= , 
+				BufferMode:= , 
+				Options:= , 
+				bCalibrationCam:= m_Home_Trigger[index1], 
+				Done=> , 
+				Busy=> , 
+				Active=> , 
+				CommandAborted=> , 
+				Error=> , 
+				ErrorID=> );
+			IF m_Home[index1].Done THEN
+				m_MoveHome[index1](
+					Axis:= Axis[index1], 
+					Execute:= FALSE, );
+				m_MoveHome[index1](
+					Axis:= Axis[index1], 
+					Execute:= TRUE, 
+					Position:= 15, 
+					Velocity:= 1, );
+				IF m_MoveHome[index1].Done THEN
+					m_MoveHome[index1](
+					Axis:= Axis[index1], 
+					Execute:= FALSE, );
+				END_IF
+			END_IF
+		Impedence_mode:
+			m_OperationMode[index1]:=4;
+			m_PushForce_Ext[index1]:=m_EnvStiffness[index1]*(m_DesiredPosition[index1]-pos[index1])/1000+m_EnvDamp[index1]*(0-vel[index1])/1000;
+			m_PushForce_Gravity[index1]:=m_SliderGravity[index1];
+			m_PushForce_Damp[index1]:=m_MotorDamp[index1]*vel[index1]/1000;
+			m_PushForce[index1]:=m_PushForce_Ext[index1]+m_PushForce_Gravity[index1]+m_PushForce_Damp[index1];
+			IF vel[index1]>0 THEN
+				m_PushForce[index1]:=m_PushForce[index1]+0.2;
+			END_IF
+			IF vel[index1]<0 THEN
+				m_PushForce[index1]:=m_PushForce[index1]-0.2;
+			END_IF
+			m_TargetTorque[index1]:=LREAL_TO_INT(m_PushForce[index1]*100);
+			IF m_TargetTorque[index1]>1000 THEN
+				m_TargetTorque[index1]:=1000;
+			END_IF
+			IF m_TargetTorque[index1]<-1000 THEN
+				m_TargetTorque[index1]:=-1000;
+			END_IF
+			
+	END_CASE
+END_FOR
+
+IF test_bool1 AND Axis[1].Status.InTargetPosition THEN
+test_bool1:=FALSE;
+END_IF
+
+]]></ST>
+    </Implementation>
+    <LineIds Name="MAIN">
+      <LineId Id="105" Count="398" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

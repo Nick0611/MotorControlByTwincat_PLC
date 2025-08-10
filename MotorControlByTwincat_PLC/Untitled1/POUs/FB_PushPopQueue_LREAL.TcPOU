@@ -1,0 +1,124 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="FB_PushPopQueue_LREAL" Id="{ef53d05a-2bdb-434b-864a-4441c85f8135}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PushPopQueue_LREAL
+VAR_IN_OUT
+	ArrayQueue: ARRAY[1..LrealQueueNum] OF LREAL;
+END_VAR
+VAR_INPUT
+	PushElement:  LREAL;
+END_VAR
+VAR_OUTPUT
+	PopElement	: LREAL;
+	busy						: BOOL;
+	length:INT;
+	overflow:BOOL;
+	underflow:BOOL;
+END_VAR
+VAR
+	i: INT;
+END_VAR
+
+
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="PopQueue" Id="{3b170146-0e41-463b-a430-5436426bffba}">
+      <Declaration><![CDATA[METHOD PopQueue : BOOL
+VAR_INPUT
+END_VAR
+
+VAR
+	i: INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[busy:=TRUE;
+IF length>0 THEN
+	underflow:=FALSE;
+	PopElement:=ArrayQueue[1];
+	FOR i:=2 TO LrealQueueNum DO
+		ArrayQueue[i-1]:=ArrayQueue[i];
+	END_FOR
+	ArrayQueue[LrealQueueNum]:=0;
+	length:=length-1;
+ELSE
+	underflow:=TRUE;
+END_IF
+overflow:=FALSE;
+busy:=FALSE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="PushQueue" Id="{7a1fa293-1f26-460b-9240-7d178c94bb94}">
+      <Declaration><![CDATA[METHOD PushQueue : BOOL
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[busy:=TRUE;
+//FOR i:=1 TO 50 DO
+//	IF ArrayQueue[i]=0 THEN
+//		ArrayQueue[i]:=PushElement;
+//		EXIT;
+//	END_IF
+//END_FOR
+IF length<LrealQueueNum THEN
+	overflow:=FALSE;
+	length:=length+1;
+	ArrayQueue[length]:=PushElement;
+ELSE
+	overflow:=TRUE;
+END_IF
+underflow:=FALSE;
+busy:=FALSE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{5b55a525-c679-41e3-a791-b1492c9891e1}">
+      <Declaration><![CDATA[METHOD Reset : BOOL
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[length:=0;
+overflow:=FALSE;
+underflow:=FALSE;
+busy:=FALSE;
+FOR i:=2 TO LrealQueueNum DO
+	ArrayQueue[i]:=0;
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <LineIds Name="FB_PushPopQueue_LREAL">
+      <LineId Id="9" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_PushPopQueue_LREAL.PopQueue">
+      <LineId Id="16" Count="0" />
+      <LineId Id="43" Count="0" />
+      <LineId Id="49" Count="0" />
+      <LineId Id="17" Count="4" />
+      <LineId Id="42" Count="0" />
+      <LineId Id="45" Count="1" />
+      <LineId Id="44" Count="0" />
+      <LineId Id="50" Count="0" />
+      <LineId Id="10" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_PushPopQueue_LREAL.PushQueue">
+      <LineId Id="9" Count="0" />
+      <LineId Id="26" Count="4" />
+      <LineId Id="16" Count="0" />
+      <LineId Id="31" Count="0" />
+      <LineId Id="39" Count="0" />
+      <LineId Id="38" Count="0" />
+      <LineId Id="32" Count="0" />
+      <LineId Id="35" Count="1" />
+      <LineId Id="33" Count="0" />
+      <LineId Id="23" Count="0" />
+      <LineId Id="5" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_PushPopQueue_LREAL.Reset">
+      <LineId Id="5" Count="3" />
+      <LineId Id="10" Count="1" />
+      <LineId Id="9" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

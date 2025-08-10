@@ -1,0 +1,13 @@
+.vs
+Debug
+Release
+bin
+lib
+*.user
+/ParallelControl/eigen
+/ParallelControl/include/MKL
+*.rar
+.idea
+__pycache__
+/ParallelControl/msvc/ParallelControlKUKA
+/ParallelControl/msvc/ParallelControlUI/*.aps

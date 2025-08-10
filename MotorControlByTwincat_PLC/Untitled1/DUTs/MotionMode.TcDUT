@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <DUT Name="MotionMode" Id="{2f1c1737-5b1b-4b67-b501-51daaa8f633a}">
+    <Declaration><![CDATA[
+TYPE MotionMode :
+(
+	Free_mode := 0, // 空
+	Jog_mode, // 点动
+	Velocity_mode, // 速度模式
+	Position_mode, // 位置模式
+	Continus_Position_mode, // 连续模式，实时跟踪目标位置
+	Trajectory_mode, // 轨迹模式
+	Home_mode, //  home mode
+	Impedence_mode
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

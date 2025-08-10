@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <GVL Name="Const" Id="{c194e0bc-dbc3-4743-bc9e-23beca799933}">
+    <Declaration><![CDATA[
+VAR_GLOBAL CONSTANT
+	TrolleyNum:INT:=3;
+	ForceSensorNum:INT:=4;
+	LrealQueueNum:INT:=64;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

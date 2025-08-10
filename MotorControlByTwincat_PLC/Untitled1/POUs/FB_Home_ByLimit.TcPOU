@@ -1,0 +1,165 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="FB_Home_ByLimit" Id="{25410ee3-a648-48ee-9d8b-9da0944556f2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Home_ByLimit
+(*========================================
+轴在任意位置回零功能块，无需考虑回零方向问题
+默认回零方向：先负方向找原点,如果碰到负极限则改为正方向找原点
+
+ By Swen & Richel	2017/2/8
+==========================================*)
+VAR_IN_OUT
+	Axis				:	AXIS_REF;	(* B *)
+END_VAR
+VAR_INPUT
+	Execute			:	BOOL;	(* B *)
+	PosLimit		:BOOL;			(*正极限位信号*)
+	NegLimit		:BOOL;			(*负极限位信号*)
+	Position		:	LREAL			(* B *) := DEFAULT_HOME_POSITION;
+	HomeingVelo		:LREAL	:=20;
+	HomingMode		: 	MC_HomingMode;	(* V *)
+	BufferMode		:	MC_BufferMode;		(* E *)
+	Options			: 	ST_HomingOptions;	(* V *)	(* Beckhoff proprietary input *)
+	bCalibrationCam 	: 	BOOL;	(* V *)	(* Beckhoff proprietary input *)
+
+
+END_VAR
+VAR_OUTPUT
+	Done			:	BOOL;	(* B *)
+	Busy			: 	BOOL;	(* E *)
+	Active			: 	BOOL;	(* E *)
+	CommandAborted	:	BOOL;	(* E *)
+	Error			:	BOOL;	(* B *)
+	ErrorID			:	UDINT;	(* E *)
+END_VAR
+VAR
+	mcJog			:MC_Jog;
+	mcHome			:MC_Home;
+	HomeStep: INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF  NOT Execute THEN
+	mcJog.JogForward		:=FALSE;
+	mcJog.JogBackwards		:=FALSE;
+	mcHome.Execute			:=FALSE;
+	done					:=FALSE;
+	busy					:=FALSE;
+	Error					:=FALSE;
+	HomeStep				:=0;
+
+END_IF
+
+
+CASE HomeStep OF
+
+0:
+	busy	:=FALSE;
+	Done	:=FALSE;
+	IF 	Execute AND NOT Error  THEN
+
+		IF	HomingMode  =MC_DefaultHoming  THEN  		 (*回零模式判断*)
+			HomeStep	:=100;
+		ELSE
+			HomeStep	:=400;
+		END_IF
+		busy		:=TRUE;
+		ErrorID		:=0;
+	END_IF
+
+100:
+	mcJog.JogForward		:=FALSE;
+	mcJog.JogBackwards		:=TRUE;		 (*先向负限位方向运动*)
+	IF	NegLimit THEN
+		mcJog.JogBackwards		:=FALSE;
+
+		HomeStep	:=200;
+	ELSIF  bCalibrationCam THEN
+		mcJog.JogBackwards		:=FALSE;
+		IF Axis.Status.NotMoving THEN
+			HomeStep	:=400;
+		END_IF
+	ELSIF mcJog.Error THEN
+			HomeStep	:=1000;
+
+	END_IF
+
+200:
+	mcJog.JogBackwards		:=FALSE;
+	mcJog.JogForward		:=TRUE;		(*向正限位方向运动*)
+
+	IF	bCalibrationCam THEN
+		HomeStep	:=300;
+	ELSIF PosLimit THEN(*出错碰限位*)
+		mcJog.JogForward		:=FALSE;
+		HomeStep	:=1000;
+	END_IF
+
+300:
+
+	mcJog.JogForward		:=FALSE;
+	IF Axis.Status.NotMoving THEN
+		HomeStep	:=400;
+	END_IF
+
+
+400:   (*调用回零功能块*)
+
+	mcHome.Execute	:=TRUE;
+	IF mcHome.Done AND AXIS.Status.Homed THEN
+		done			:=TRUE;
+		HomeStep	:=500;
+	ELSIF AXIS.Status.Error THEN
+
+		HomeStep	:=1000;
+	END_IF
+
+500:
+	mcHome.Execute	:=FALSE;
+	HomeStep		:=555;(*退出等待Execute下降沿*)
+
+1000:
+	Error			:=TRUE;
+	IF	mcHome.ErrorID <> 0 THEN
+		ErrorID			:=mcHome.ErrorID;
+	ELSIF  mcJog.ErrorID <> 0 THEN
+		ErrorID			:=mcJog.ErrorID;
+	END_IF
+
+	HomeStep		:=0;
+
+END_CASE
+
+
+Call_FB();]]></ST>
+    </Implementation>
+    <Action Name="Call_FB" Id="{c4146fb3-bf94-48d9-b811-ed9257fbeaac}">
+      <Implementation>
+        <ST><![CDATA[mcJog
+	(
+	Velocity:=	HomeingVelo ,
+	Mode:=		MC_JOGMODE_CONTINOUS ,
+	Axis:=		Axis ,
+	);
+
+mcHome
+	(
+	Execute:= ,
+	Position:=			Position ,
+	HomingMode:= 		HomingMode,
+	BufferMode:= 		BufferMode,
+	Options:=			Options ,
+	bCalibrationCam:=	bCalibrationCam ,
+	Axis:=				Axis ,
+	);]]></ST>
+      </Implementation>
+    </Action>
+    <LineIds Name="FB_Home_ByLimit">
+      <LineId Id="3" Count="91" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Home_ByLimit.Call_FB">
+      <LineId Id="2" Count="15" />
+      <LineId Id="1" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

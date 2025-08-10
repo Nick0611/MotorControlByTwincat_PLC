@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <Task Name="Task_AdsQueue" Id="{fa6726f0-1c00-4b1d-9678-6bff21c099ab}">
+    <!--CycleTime in micro seconds.-->
+    <CycleTime>1000</CycleTime>
+    <Priority>1</Priority>
+    <PouCall>
+      <Name>Ads_Queue</Name>
+    </PouCall>
+    <TaskFBGuid>{84e7aced-2f87-4240-b425-e31b6f998100}</TaskFBGuid>
+    <Fb_init>{1e312497-46a8-49cd-8af7-bba0f729e3cc}</Fb_init>
+    <Fb_exit>{d7e03875-c92d-454d-829e-7864b49ce7e4}</Fb_exit>
+    <CycleUpdate>{131aff4d-d0cc-450c-bc94-3823e68c32e5}</CycleUpdate>
+    <PostCycleUpdate>{68d74e01-631f-4f0e-9666-51fc5ef9da9f}</PostCycleUpdate>
+  </Task>
+</TcPlcObject>

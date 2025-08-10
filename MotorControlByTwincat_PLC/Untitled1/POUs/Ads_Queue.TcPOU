@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="Ads_Queue" Id="{5da245f3-60c2-4eb9-a52b-256783a266bb}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM Ads_Queue
+VAR
+	PositionFromUpper: ARRAY[1..TrolleyNum] OF LREAL;	
+	index1:INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR	index1:=1 TO TrolleyNum DO
+	ArrayQueueBuffer_Len[index1]:=m_TrajectoryQueuePushPop[index1].length;
+	PositionFromUpper[index1]:=TrajectoryPosition_FromAds[index1];
+	m_TrajectoryQueuePushPop[index1](ArrayQueue:= ArrayQueueBuffer[index1], PushElement:= PositionFromUpper[index1], PopElement=> TrajectoryPosition[index1], busy=> );
+	IF ArrayQueueBuffer_Len[index1]<LrealQueueNum AND itx[index1]>itx_last[index1] THEN
+		m_TrajectoryQueuePushPop[index1].PushQueue();
+	END_IF
+	itx_last[index1]:=itx[index1];
+END_FOR]]></ST>
+    </Implementation>
+    <LineIds Name="Ads_Queue">
+      <LineId Id="18" Count="0" />
+      <LineId Id="21" Count="0" />
+      <LineId Id="12" Count="0" />
+      <LineId Id="6" Count="0" />
+      <LineId Id="8" Count="1" />
+      <LineId Id="7" Count="0" />
+      <LineId Id="17" Count="0" />
+      <LineId Id="20" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

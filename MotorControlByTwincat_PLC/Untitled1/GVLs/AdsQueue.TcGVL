@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <GVL Name="AdsQueue" Id="{3419f51f-8576-4890-b5de-8c5316778b3e}">
+    <Declaration><![CDATA[VAR_GLOBAL
+	// 队列系统
+	ArrayQueueBuffer: ARRAY[1..TrolleyNum] OF ArrayBuffer;	// 所维护的队列缓存数据
+	TrajectoryPosition:ARRAY[1..TrolleyNum] OF LREAL;	// 队列弹出来的位置数据
+	ArrayQueueBuffer_Len: ARRAY[1..TrolleyNum] OF int;
+	TrajectoryPosition_FromAds:ARRAY[1..TrolleyNum] OF LREAL;	// ads发送过来的需要入队列的位置数据
+	PushPopBusy: ARRAY[1..TrolleyNum] OF BOOL;	// 队列pop或push忙标志
+	m_TrajectoryQueuePushPop: ARRAY[1..TrolleyNum] OF FB_PushPopQueue_LREAL;	// 队列管理功能块
+	itx:ARRAY[1..TrolleyNum] OF INT;	// ads发送来的数据编号，用于判断是否压入队列
+	itx_last:ARRAY[1..TrolleyNum] OF INT;	// itx的上一个状态，用于判断是否数据得到了更新
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>
